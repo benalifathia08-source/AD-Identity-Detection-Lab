@@ -1,0 +1,29 @@
+{
+  "name": "AD Identity Detection Lab - coverage",
+  "versions": { "layer": "4.5", "navigator": "5.1.0" },
+  "domain": "enterprise-attack",
+  "description": "Techniques covered by custom Wazuh rules 100500-100525 and 100600-100651, each validated with live tests in the lab (see docs/detections.md).",
+  "sorting": 0,
+  "hideDisabled": false,
+  "techniques": [
+    { "techniqueID": "T1098",     "score": 1, "color": "#31a354", "comment": "Rules 100500-100505 (privileged group changes), 100522-100525 (admin accounts enabled / reset). Live tests: 10 + 9." },
+    { "techniqueID": "T1136.002", "score": 1, "color": "#31a354", "comment": "Rules 100520, 100521 (account created in Admins OU / admin-named account). Live tests: account_changes suite." },
+    { "techniqueID": "T1562.002", "score": 1, "color": "#31a354", "comment": "Rule 100510 (audit policy changed on a DC by a user account)." },
+    { "techniqueID": "T1070.001", "score": 1, "color": "#31a354", "comment": "Rules 100512 (Security log cleared), 100513 (other event log cleared)." },
+    { "techniqueID": "T1543.003", "score": 1, "color": "#31a354", "comment": "Rules 100514 (service installed on a DC), 100515 (elsewhere), tuned by 100530/100531." },
+    { "techniqueID": "T1053.005", "score": 1, "color": "#31a354", "comment": "Rule 100516 (scheduled task created on a DC), tuned by 100532/100533." },
+    { "techniqueID": "T1110.003", "score": 1, "color": "#31a354", "comment": "Rules 100602 (Kerberos) and 100603 (NTLM): failures for 6+ different accounts from one source in 2 min. Live tests: credential_access suite." },
+    { "techniqueID": "T1110",     "score": 1, "color": "#31a354", "comment": "Rule 100641 (honeytoken svc_reporting sign-in attempt)." },
+    { "techniqueID": "T1558.003", "score": 1, "color": "#31a354", "comment": "Rules 100611 (RC4 ticket for a user account), 100612 (burst of user-SPN tickets), 100640 (honeytoken SPN ticket)." },
+    { "techniqueID": "T1558.004", "score": 1, "color": "#31a354", "comment": "Rule 100620 (TGT issued without pre-authentication)." },
+    { "techniqueID": "T1003.006", "score": 1, "color": "#31a354", "comment": "Rules 100630 (Get-Changes) and 100631 (Get-Changes-All) used by a non-DC account." },
+    { "techniqueID": "T1078.002", "score": 1, "color": "#31a354", "comment": "Rule 100641 (use of the svc_reporting honeytoken domain account)." },
+    { "techniqueID": "T1550.002", "score": 1, "color": "#31a354", "comment": "Rule 100651 (NewCredentials logon through seclogo: pass-the-hash / runas /netonly pattern)." },
+    { "techniqueID": "T1021.002", "score": 1, "color": "#31a354", "comment": "Rule 100650 (remote service creation with sc.exe \\\\host create)." },
+    { "techniqueID": "T1569.002", "score": 1, "color": "#31a354", "comment": "Rule 100650 (remote service creation with sc.exe, PsExec-style execution)." }
+  ],
+  "gradient": { "colors": ["#ffffff", "#31a354"], "minValue": 0, "maxValue": 1 },
+  "legendItems": [ { "label": "Detected and live-tested", "color": "#31a354" } ],
+  "showTacticRowBackground": false,
+  "selectTechniquesAcrossTactics": true
+}
