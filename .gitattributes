@@ -9,3 +9,6 @@ configs/wazuh/**   text eol=lf
 
 # Images are never touched by line-ending conversion
 *.png              binary
+
+# PingCastle reports are documentation, not code (keeps language stats accurate)
+reports/pingcastle/*.html linguist-documentation
