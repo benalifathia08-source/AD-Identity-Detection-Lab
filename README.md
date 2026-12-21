@@ -55,7 +55,9 @@ Full catalogue, test tables and tuning notes: **[docs/detections.md](docs/detect
 
 An ATT&CK Navigator layer of the covered techniques is in [`docs/attack-layer.json`](docs/attack-layer.json).
 
-![Wazuh MITRE ATT&CK framework view filtered to the custom rules (rule.groups:ad_identity)](docs/screenshots/04-mitre.png)
+![Wazuh MITRE ATT&CK framework view filtered to the identity and tampering rules (rule.groups:ad_identity)](docs/screenshots/04-mitre.png)
+
+*Identity and tampering rules only, captured on 2026-10-09. The credential-access and lateral-movement rules were added on 2026-12-08; their live results are in [docs/detections.md](docs/detections.md).*
 
 ![Custom alerts in Wazuh Threat Hunting after a test run](docs/screenshots/02-custom-alerts.png)
 
@@ -159,7 +161,7 @@ docs/             detection catalogue, hardening write-up, AD inventory, ATT&CK 
 
 ## Credits
 
-[Wazuh](https://wazuh.com) · [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) (Microsoft Sysinternals) · [sysmon-modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong (source of `configs/sysmon/sysmonconfig.xml`, MIT) · [PingCastle](https://www.pingcastle.com) (Netwrix) for the AD assessment · [MITRE ATT&CK®](https://attack.mitre.org). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[Wazuh](https://wazuh.com) · [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) (Microsoft Sysinternals) · [sysmon-modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong (source of `configs/sysmon/sysmonconfig.xml`, MIT) · [PingCastle](https://www.pingcastle.com) (Netwrix) for the AD assessment · [MITRE ATT&CK®](https://attack.mitre.org). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). My own rules, scripts and documentation are under the [MIT License](LICENSE).
 
 ---
 **Author:** Fathia Ben Ali · [LinkedIn](https://www.linkedin.com/in/fathia-ben-ali) · [All projects](https://github.com/benalifathia08-source)

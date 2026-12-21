@@ -1,4 +1,4 @@
-# Hardening (M8)
+# Hardening
 
 Baseline and re-assessment with **PingCastle 4.0.0.20** (`--healthcheck`). Reports: [`reports/pingcastle/baseline-2026-10-06.html`](../reports/pingcastle/baseline-2026-10-06.html) and [`reports/pingcastle/after-hardening-2026-10-07.html`](../reports/pingcastle/after-hardening-2026-10-07.html).
 
@@ -19,7 +19,7 @@ Baseline and re-assessment with **PingCastle 4.0.0.20** (`--healthcheck`). Repor
 - **DC01 patched** from build 20348.587 (original evaluation ISO, ~3.5 years of missing updates) to **20348.5622** (2026-09 cumulative update) with `scripts/windows/Invoke-LabWindowsUpdate.ps1`. Three passes, one reboot, ~1 GB downloaded. The Windows Update API refuses remote sessions, so the script runs as a one-shot SYSTEM task.
 - **Windows LAPS** (`scripts/host/Enable-LabLAPS.ps1`): schema extended, computers in the Workstations and Servers OUs may write their own password, and GPO **LAB - Windows LAPS** sets AD backup, **encryption in AD** (decryptable by Domain Admins only), 20 characters, full complexity and 30-day rotation.
 - Verified from DC01 with metadata only: WS01's local Administrator password was backed up encrypted, `DecryptionStatus: Success`, authorized decryptor `FTOU7\Domain Admins`, expires after 30 days.
-- **Lesson:** `Update-LapsADSchema` fails over the lab's key-based SSH logon ("insufficient access rights"), because that logon has no network credentials for the cmdlet's own LDAP connection. The schema step was run by Fathia in an interactive DC01 session. Administrator was in Schema Admins only for that step, and both the add and the removal were caught by rules 100500 / 100502.
+- **Lesson:** `Update-LapsADSchema` fails over the lab's key-based SSH logon ("insufficient access rights"), because that logon has no network credentials for the cmdlet's own LDAP connection. I ran the schema step in an interactive DC01 session. Administrator was in Schema Admins only for that step, and both the add and the removal were caught by rules 100500 / 100502.
 
 ## What was changed
 
