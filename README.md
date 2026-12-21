@@ -55,9 +55,9 @@ Full catalogue, test tables and tuning notes: **[docs/detections.md](docs/detect
 
 An ATT&CK Navigator layer of the covered techniques is in [`docs/attack-layer.json`](docs/attack-layer.json).
 
-![Wazuh MITRE ATT&CK framework view filtered to the identity and tampering rules (rule.groups:ad_identity)](docs/screenshots/04-mitre.png)
+![Wazuh MITRE ATT&CK framework view filtered to the custom rules (rule.groups:ad_identity), 8 December 2026](docs/screenshots/04-mitre.png)
 
-*Identity and tampering rules only, captured on 2026-10-09. The credential-access and lateral-movement rules were added on 2026-12-08; their live results are in [docs/detections.md](docs/detections.md).*
+*Alerts from the custom rules only, all from 2026-12-08, when the credential-access and lateral-movement tests were run. Counts are alerts, not incidents. Results per test: [docs/detections.md](docs/detections.md).*
 
 ![Custom alerts in Wazuh Threat Hunting after a test run](docs/screenshots/02-custom-alerts.png)
 
