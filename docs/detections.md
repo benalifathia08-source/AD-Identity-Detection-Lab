@@ -2,6 +2,8 @@
 
 Custom Wazuh rules live in [`rules/ad_identity_rules.xml`](../rules/ad_identity_rules.xml) (ID range 100500–100599) and [`rules/ad_credential_rules.xml`](../rules/ad_credential_rules.xml) (credential access and lateral movement, 100600–100699). They are deployed with `scripts/host/Deploy-WazuhConfig.ps1`, which validates the ruleset before restarting the manager.
 
+Endpoint detections written for the EDR sensor on WS01 are documented separately in [`edr/README.md`](../edr/README.md).
+
 ## Summary
 
 | Suite | Rules | Live tests | Last run |

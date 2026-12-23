@@ -1,0 +1,29 @@
+run,utc,set,simulation,technique,expected_rule,result,platform_latency_ms,note
+1,2026-12-23T16:19:08Z,benign,S1-S6,,none,0 alerts,,S2 twin not valid in this run (registry monitor not active yet)
+1,2026-12-23T16:19:38Z,attack,S1,T1059.001,EDR-001,detected,798,
+1,2026-12-23T16:19:41Z,attack,S2,T1547.001,EDR-002,missed,,no registry event: monitor created 16:17 had not reached the sensor
+1,2026-12-23T16:19:44Z,attack,S3,T1053.005,EDR-003,detected,215,
+1,2026-12-23T16:19:47Z,attack,S4,T1036.005,EDR-004,detected,354,
+1,2026-12-23T16:19:50Z,attack,S5,T1105,EDR-005,detected,1010,curl detected; certutil blocked by Defender before it started
+1,2026-12-23T16:19:57Z,attack,S6,T1087,EDR-006,detected,962,
+2,2026-12-23T16:21:37Z,attack,S1,T1059.001,EDR-001,detected,295,
+2,2026-12-23T16:21:41Z,attack,S2,T1547.001,EDR-002,detected,230,
+2,2026-12-23T16:21:44Z,attack,S3,T1053.005,EDR-003,detected,1152,
+2,2026-12-23T16:21:47Z,attack,S4,T1036.005,EDR-004,detected,158,
+2,2026-12-23T16:21:50Z,attack,S5,T1105,EDR-005,detected,452,curl detected; certutil blocked by Defender before it started
+2,2026-12-23T16:21:58Z,attack,S6,T1087,EDR-006,detected,396,
+2,2026-12-23T16:23:08Z,benign,S1-S6,,none,0 alerts,,checked 4 min later; registry event from the S2 twin was received
+3,2026-12-23T23:28:17Z,evasion,S3,T1053.005,EDR-003,missed,,first version of the rules: task runs from ProgramData
+3,2026-12-23T23:28:21Z,evasion,S4,T1036.005,EDR-004,missed,,first version of the rules: C:\System32\svchost.exe
+3,2026-12-23T23:28:24Z,evasion,S5,T1105,EDR-005,missed,,first version of the rules: curl -O without a path
+4,2026-12-23T23:31:42Z,attack,S1,T1059.001,EDR-001,detected,983,corrected rules from here on
+4,2026-12-23T23:31:46Z,attack,S2,T1547.001,EDR-002,detected,97,
+4,2026-12-23T23:31:49Z,attack,S3,T1053.005,EDR-003,detected,751,
+4,2026-12-23T23:31:52Z,attack,S4,T1036.005,EDR-004,detected,622,
+4,2026-12-23T23:31:55Z,attack,S5,T1105,EDR-005,detected,710,curl detected; certutil blocked by Defender before it started
+4,2026-12-23T23:32:04Z,attack,S6,T1087,EDR-006,detected,654,
+4,2026-12-23T23:32:42Z,evasion,S3,T1053.005,EDR-003,detected,740,
+4,2026-12-23T23:32:46Z,evasion,S4,T1036.005,EDR-004,detected,807,
+4,2026-12-23T23:32:49Z,evasion,S5,T1105,EDR-005,detected,821,
+4,2026-12-23T23:32:56Z,benign,S1-S6,,none,0 alerts,,checked 5 min later; S1 twin repeated at 23:33:49 after a quoting error in the script
+4,2026-12-23T23:33:46Z,evasion,S1,T1059.001,EDR-001,detected,779,encoded command in quotes; the first version was only checked offline (no match)

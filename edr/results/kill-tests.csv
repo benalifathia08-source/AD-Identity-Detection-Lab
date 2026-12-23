@@ -1,0 +1,5 @@
+utc,action,running_before,running_after,note
+2026-12-23T16:23:54Z,os_kill_process on the parent (pid 6184),"6184, 6688, 952","6688, 952",both children survived and were then killed one by one (16:24:07 and 16:24:10)
+2026-12-23T23:37Z,deny_tree on an atom shared by two identical trees,"5552, 6056, 6772; 3468, 1364, 4960",none,one command ended both trees; listed on WS01 at 23:37:40
+2026-12-23T23:38:33Z,os_kill_process on the parent of tree B (pid 4072),"tree B: 4072, 5200, 6932","tree B: 5200, 6932",both children survived; listed on WS01 at 23:38:41
+2026-12-23T23:38:41Z,deny_tree on the atom shared by trees A and B,"tree A: 4796, 1932, 6012; tree B: 5200, 6932",none,listed on WS01 at 23:38:49

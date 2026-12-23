@@ -17,4 +17,5 @@
 - **Wazuh** (GPLv2): <https://wazuh.com>. The rules in `rules/` are original work that extends Wazuh's default ruleset.
 - **Sysmon** (Microsoft Sysinternals): installed from Microsoft's package, not included here.
 - **PingCastle** (Netwrix): used to assess the lab domain. The reports in `reports/pingcastle/` describe the fictional lab domain only. The tool itself is not included.
+- **LimaCharlie** (commercial EDR, free tier): <https://limacharlie.io>. The rules in `edr/rules/` are original work. The sensor is not included.
 - **MITRE ATT&CK®** is a registered trademark of The MITRE Corporation. Technique IDs are used for mapping only.
