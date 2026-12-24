@@ -8,11 +8,11 @@ Endpoint detections written for the EDR sensor on WS01 are documented separately
 
 | Suite | Rules | Live tests | Last run |
 |---|---|---|---|
-| Privileged group membership changes | 100500–100505 | 10/10 | 2026-10-07 |
-| DC and logging tampering | 100510–100516 | 8/8 | 2026-10-07 |
-| Privileged account lifecycle | 100520–100525 | 9/9 | 2026-10-07 |
-| False-positive tuning | 100530–100535 | 11/11 (+1 control) | 2026-10-08 |
-| Credential access and lateral movement | 100600–100651 | 20/20 | 2026-12-08 |
+| Privileged group membership changes | 100500–100505 | 10/10 | 2026-12-24 |
+| DC and logging tampering | 100510–100516 | 8/8 | 2026-12-24 |
+| Privileged account lifecycle | 100520–100525 | 9/9 | 2026-12-24 |
+| False-positive tuning | 100530–100535 | 11/11 (+1 control) | 2026-12-24 |
+| Credential access and lateral movement | 100600–100651 | 27/27 | 2026-12-24 |
 
 Run any suite end to end from the host: `scripts/host/Invoke-DetectionTests.ps1 -Suite <privileged_groups|dc_tampering|account_changes|fp_tuning|credential_access>`. It runs the suite's test script(s) on the VMs, then `scripts/wazuh/check_test_alerts.py` compares the alerts with `tests/<suite>.expect.json`. Every test change is reverted by the test script itself.
 
@@ -186,61 +186,85 @@ The default rule each event reaches first was read from real lab events (`script
 |---|---|---|---|
 | 100600 | 5 | Kerberos pre-authentication failed with a bad password (4771, 0x18), named with the source IP | 60104, 60205 |
 | 100601 | 5 | NTLM validation failed (4776, bad password or unknown user), named with the source workstation | 60104, 60205 |
-| 100602 | 12 | **Password spraying (Kerberos):** failures for 6 or more **different** accounts from one IP within 2 minutes | 100600 (frequency) |
-| 100603 | 12 | **Password spraying (NTLM):** the same, per source workstation | 100601 (frequency) |
+| 100602 | 12 | **Password spraying (Kerberos):** failures for 6 or more **different** accounts from one IP within 2 minutes | 100600, `frequency="6"` |
+| 100603 | 12 | **Password spraying (NTLM):** the same, per source workstation | 100601, `frequency="6"` |
+| 100604 | 5 | The same account fails again over Kerberos from the same IP within 2 minutes. Keeps repeats out of the 100602 count | 100600, `frequency="2"` |
+| 100605 | 5 | The same for NTLM. Keeps repeats out of the 100603 count | 100601, `frequency="2"` |
 | 100610 | 3 | Service ticket for a **user-account** service (not a computer account, not krbtgt): the only tickets worth Kerberoasting | 60106, 92651 |
 | 100611 | 12 | **Kerberoasting:** RC4-encrypted service ticket (0x17 / 0x18) for a user account | 100610 |
-| 100612 | 12 | **Kerberoasting:** tickets for 3 or more different user-account services from one source within 60 s (works even when every ticket is AES) | 100610 (frequency) |
+| 100612 | 12 | **Kerberoasting:** tickets for 3 or more different user-account services from one source within 60 s (works even when every ticket is AES) | 100610, `frequency="3"` |
+| 100613 | 3 | The same service is requested again from the same source within 60 s. Keeps repeats out of the 100612 count | 100610, `frequency="2"` |
 | 100620 | 12 | **AS-REP roasting:** TGT issued without pre-authentication (4768, PreAuthType 0) | 60103 |
 | 100630 | 12 | **DCSync:** "Replicating Directory Changes" (or the filtered-set variant) used by an account that is not a DC (4662) | 60103 |
 | 100631 | 14 | **DCSync:** "Replicating Directory Changes **All**" (the right that returns password hashes) used by a non-DC account | 60103 |
 | 100640 | 15 | **Honeytoken:** service ticket requested for `svc_reporting` | 100610 |
 | 100641 | 15 | **Honeytoken:** authentication attempt as `svc_reporting` | 100600, 100601 |
-| 100650 | 12 | **Remote service creation:** `sc.exe \\<host> create|config` (PsExec-style lateral movement), seen on the source machine | 61603 (Sysmon 1) |
+| 100650 | 12 | **Remote service creation:** `sc.exe \\<host> create|config` seen on the source machine. PsExec and similar tools never start `sc.exe`, so they are not seen here | 61603 (Sysmon 1) |
 | 100651 | 10 | **Pass-the-hash pattern:** NewCredentials logon (4624 type 9 through `seclogo`): `runas /netonly`, and how pass-the-hash tools start a process with a stolen hash | 67022, 60106 |
 
 **Design notes**
 
 - **Spraying vs. a user mistyping:** both rules require *different* account names from the *same* source (`same_field` + `different_field`), so a user failing several times on their own account never escalates.
 - **Honeytoken first:** `svc_reporting` has an SPN but no service uses it, so any ticket or sign-in attempt for it is an attack by definition. Its rules are checked before the RC4, burst and spraying rules, so a honeytoken hit keeps its own level-15 alert even inside a spray or a Kerberoasting burst.
-- **Wazuh frequency rules fire on the (frequency + 1)th match.** The first Kerberoasting burst test failed for exactly this reason; the thresholds were corrected (`frequency="5"` = 6 accounts, `frequency="2"` = 3 services) and the descriptions above give the real numbers.
-- **DCSync allowlist:** domain controllers are matched by the lab's naming convention (`DC<n>$`). A production version would also allowlist directory-sync servers (e.g. Entra Connect), which legitimately hold these rights.
+- **How Wazuh counts, corrected 2026-12-24:** a frequency rule fires on the Nth match, the current event included (`rules.c` stores N − 2, and `Search_LastSids` in `eventinfo.c` then needs N − 1 earlier matches). An earlier version of this page said N + 1. Also, `different_field` compares each earlier event only with the **current** one, not with each other. So the old spraying rule alerted at 5 accounts instead of 6, and also when one user failed four times and a second user once. Rules 100604, 100605 and 100613 now take the repeats, so only the first failure per account (or ticket per service) is counted.
+- **RC4 and honeytoken tickets are not part of the burst count.** They raise their own alert on the first ticket (100611, 100640), so 100612 needs three *other* services.
+- **Known gap:** if an account's first failure is older than the time window while a repeat is still inside it, that account is not counted. A slow, repeating spray can stay below the limit.
+- **DCSync allowlist:** the domain controller is excluded by SID (`S-1-5-18`, Local System on the DC), as recorded in the lab's own 4662 events. Names are not used, because an attacker can choose one. A larger domain must add the SIDs of its other DCs and of directory-sync servers (e.g. Entra Connect).
 - **Remote service creation is detected on the source,** where the command line names the target. On the target, a service installed remotely looks like any other 4697/7045 (100514/100515 still raise it, and the default 92650 catches binaries dropped in `%SystemRoot%`).
 
 **How the attacks are reproduced without real credentials** (`scripts/windows/Invoke-CredentialTests-DC.ps1`, `Invoke-CredentialTests-WS.ps1`, `Invoke-CredentialTests-DCCleanup.ps1`):
 
-- Every "password" is 32 random characters generated by the test script, never displayed and valid for nothing, so every sign-in attempt fails by design. The domain has no lockout threshold, and no account gets more than 4 attempts.
+- Every "password" is 32 random characters generated by the test script, never displayed and valid for nothing, so every sign-in attempt fails by design. The domain has no lockout threshold, and no account gets more than 10 attempts.
 - **Spraying:** one failed LDAP bind per account, forcing Kerberos (→ 4771) or NTLM (→ 4776), from WS01.
-- **Kerberoasting:** `klist get <SPN>` as SYSTEM on WS01 (the computer account `WS01$`), the same TGS request a Kerberoasting tool makes. The lab's real SPN accounts are AES-only since the hardening, so the suite creates a temporary RC4-only account, `svc_rc4test`, to reproduce a legacy service account, and deletes it at the end. Tickets stay in memory and are never exported.
+- **Kerberoasting:** `klist get <SPN>` as SYSTEM on WS01 (the computer account `WS01$`), the same TGS request a Kerberoasting tool makes. The lab's real SPN accounts are AES-only since the hardening, so the suite creates a temporary RC4-only account, `svc_rc4test`, to reproduce a legacy service account, and an AES-only one, `svc_aestest`, as the third service of the burst. Both are deleted at the end. Tickets stay in memory and are never exported.
 - **AS-REP roasting:** a raw Kerberos AS-REQ without pre-authentication data, built byte by byte in PowerShell and sent to port 88, exactly as roasting tools do. The reply is discarded.
 - **DCSync:** the LDAP DirSync control, which makes the DC check the same replication rights a DCSync tool uses. It asks for the temporary account's password attributes, so the DC also checks "Get-Changes-All" (two 4662 events, as with a real DCSync). Only the attribute names are counted; values are discarded, and the account is deleted by the cleanup step.
 - **Pass-the-hash pattern:** `CreateProcessWithLogonW` with `LOGON_NETCREDENTIALS_ONLY` and a made-up account, the API behind `runas /netonly` and pass-the-hash tools. Windows does not check these credentials, so nothing is authenticated.
 - **Remote service creation:** `sc.exe \\WS01 create` as SYSTEM, against the workstation's own name, so the remote service-control path is used without giving `WS01$` admin rights anywhere else. The service runs `cmd.exe /c exit` and is deleted immediately.
 
-**Test results 2026-12-08: 20/20 passed** (13 positive, 7 negative). The first run was 19/20 (frequency threshold, see above).
+**Counting check, 2026-12-24.** The old and new versions of these rules were replayed through the real Wazuh 4.14 rule engine (`wazuh-logtest`), with events recorded in the lab and only the account or service name changed. The entry condition was adapted, because logtest has no Windows decoder; the counting part is unchanged.
+
+| Events from one source | Old rules | New rules |
+|---|---|---|
+| 8 different accounts | alert at the 5th | alert at the **6th** |
+| One account four times, then a second account | **false alert** | no alert |
+| 5 accounts, twice each | alert | no alert (5 accounts) |
+| 5 accounts, twice each, then a 6th | alert at the 5th event | alert at the 6th account |
+| Tickets for 2 services | **false alert** | no alert |
+| Tickets for 3 AES services | alert at the 2nd | alert at the **3rd** |
+| One service three times, then a second | **false alert** | no alert |
+
+**Test results 2026-12-24: 27/27 passed** (15 of them check that something does *not* alert). The first run of this version was 26/27: in the Kerberos spray, eight failures within a second, the alert came at the 7th account instead of the 6th. Wazuh matches rules in parallel (two threads on this server), and the 5th and 6th failure arrived in the same millisecond. The rule was not changed. The Kerberos test now accepts the alert at the 6th to 8th account, and the NTLM test sends its attempts half a second apart to check the exact limit.
 
 | Test | Expected | Result |
 |---|---|---|
-| Kerberos pre-auth failure, named (4771) | 100600 / 5 | PASS |
-| Password spraying over Kerberos, 8 accounts from WS01 | 100602 / 12 | PASS |
-| NTLM validation failure, named (4776) | 100601 / 5 | PASS |
-| Password spraying over NTLM, 8 accounts from WS01 | 100603 / 12 | PASS |
-| Negative: one account failing 4 times | 100600 / 5, **not** 100602 | PASS |
-| Honeytoken: sign-in attempt as svc_reporting | 100641 / 15 | PASS |
-| AS-REP roasting: TGT for svc_scanner without pre-auth | 100620 / 12 | PASS |
-| Negative: pre-authenticated TGT for WS01$ | no custom alert (event present) | PASS |
-| Kerberoasting: RC4 ticket for svc_rc4test | 100611 / 12 | PASS |
-| Kerberoasting: burst svc_rc4test, svc_sql, svc_web | 100612 / 12 | PASS |
-| Negative: AES ticket for svc_sql | 100610 / 3, **not** 100611 | PASS |
-| Negative: computer service ticket (cifs/DC01) | no custom alert (event present) | PASS |
-| Honeytoken: service ticket for svc_reporting | 100640 / 15 | PASS |
-| DCSync: Get-Changes by Administrator | 100630 / 12 | PASS |
-| DCSync: Get-Changes-All by Administrator | 100631 / 14 | PASS |
-| Negative: same replication request by DC01$ | no custom alert (event present) | PASS |
-| Remote service creation `sc.exe \\WS01 create` | 100650 / 12 | PASS |
-| Negative: local `sc.exe create` | no custom alert (event present) | PASS |
-| Pass-the-hash pattern: NewCredentials logon | 100651 / 10 | PASS |
-| Negative: SSH network logon (type 3) | 60106 / 3 (default) | PASS |
+| Kerberos pre-auth failure named (4771) | 100600 / 5 | PASS |
+| Kerberos spray: 5th account does not alert yet (4771) | 100600 / 5, **not** 100602 | PASS |
+| Kerberos spray in one second: alert by the 6th to 8th (4771) | 100602 / 12 | PASS |
+| NTLM validation failure named (4776) | 100601 / 5 | PASS |
+| NTLM spray: 5th account does not alert yet (4776) | 100601 / 5, **not** 100603 | PASS |
+| NTLM spray: 6th account raises the alert (4776) | 100603 / 12 | PASS |
+| Repeats by one account are grouped, Kerberos (4771) | 100604 / 5, **not** 100602 | PASS |
+| Negative: 5 repeats + a 2nd account, Kerberos (4771) | 100600 / 5, **not** 100602 | PASS |
+| Repeats by one account are grouped, NTLM (4776) | 100605 / 5, **not** 100603 | PASS |
+| Negative: 5 repeats + a 2nd account, NTLM (4776) | 100601 / 5, **not** 100603 | PASS |
+| Honeytoken svc_reporting sign-in attempt (4771) | 100641 / 15 | PASS |
+| AS-REP roasting: TGT without pre-auth (4768) | 100620 / 12 | PASS |
+| Negative: pre-authenticated TGT for WS01$ (4768) | no custom alert (event present) | PASS |
+| Kerberoasting: RC4 ticket for svc_rc4test (4769) | 100611 / 12 | PASS |
+| Repeated ticket for the same service is grouped (4769) | 100613 / 3, **not** 100612 | PASS |
+| Negative: 2nd service does not raise the burst (4769) | 100610 / 3, **not** 100612 | PASS |
+| Kerberoasting burst: 3rd service raises it, all AES (4769) | 100612 / 12, **not** 100611 | PASS |
+| Negative: AES ticket for svc_sql is not RC4 (4769) | 100610 / 3, **not** 100611 | PASS |
+| Negative: computer service ticket cifs/DC01 (4769) | no custom alert (event present) | PASS |
+| Honeytoken svc_reporting service ticket (4769) | 100640 / 15 | PASS |
+| DCSync: Get-Changes by Administrator (4662) | 100630 / 12 | PASS |
+| DCSync: Get-Changes-All by Administrator (4662) | 100631 / 14 | PASS |
+| Negative: replication request by DC01$ (4662) | no custom alert (event present) | PASS |
+| Remote service creation with sc.exe \\WS01 (Sysmon 1) | 100650 / 12 | PASS |
+| Negative: local sc.exe create (Sysmon 1) | no custom alert (event present) | PASS |
+| Pass-the-hash pattern: NewCredentials logon (4624) | 100651 / 10 | PASS |
+| Negative: SSH network logon, type 3 (4624) | 60106 / 3 | PASS |
 
 **Checker improvement:** many of these events raise no alert at all by default, so "no custom alert" could also mean "the event never reached Wazuh". Negative tests can now set `"require_event": true`, which also requires the event in Wazuh's archive (`archives.json`), and `"forbid"`, which fails if a given rule fired (e.g. the spraying rule on a single account's failures).
 

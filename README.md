@@ -1,14 +1,14 @@
 # AD Identity Detection Lab
 
-A small, isolated Active Directory environment that sends Windows and Sysmon telemetry to **Wazuh**, with **custom detections for identity abuse, credential theft, lateral movement and domain-controller tampering**, **validated live** against real, reverted actions. The domain is then **hardened** from a PingCastle assessment, and the detections are re-tested after every change.
+A small, isolated Active Directory environment that sends Windows and Sysmon telemetry to **Wazuh**, with **custom detections for identity abuse, credential theft, lateral movement and domain-controller tampering**, **validated live** against real, reverted actions. The domain is then **hardened** from a PingCastle assessment, and the detections were re-tested after the hardening.
 
 Everything is scripted, version-controlled and free to run (open-source tools, evaluation licences and free tiers).
 
 | | |
 |---|---|
-| **Custom Wazuh rules** | 37 (31 detections + 6 false-positive tuning rules), mapped to MITRE ATT&CK |
-| **Live detection tests** | 58, each a real action in the lab, including negative tests, all passing. Two rules on the built-in Administrator are not live-tested, on purpose ([why](docs/detections.md)) |
-| **Attacks reproduced live** | Password spraying (Kerberos, NTLM), Kerberoasting, AS-REP roasting, DCSync, honeytoken use, pass-the-hash logon pattern, remote service creation |
+| **Custom Wazuh rules** | 40 (34 detection and supporting rules + 6 false-positive tuning rules), mapped to MITRE ATT&CK |
+| **Live detection tests** | 65, each a real action in the lab, including negative tests, all passing on 2026-12-24. Two rules on the built-in Administrator are not live-tested, on purpose ([why](docs/detections.md)) |
+| **Attack behaviour reproduced live** (safe simulations, no attack tools) | Password spraying (Kerberos, NTLM), Kerberoasting, AS-REP roasting, DCSync, honeytoken use, pass-the-hash logon pattern, remote service creation |
 | **Endpoint detection and response** | LimaCharlie on the workstation: 6 rules, 6/6 simulated attacks detected, 0 alerts on benign twins, tested against 17 independent Atomic Red Team tests (EDR rules 8, with Wazuh and Defender 13), isolation and process kill tested ([edr/](edr/README.md)) |
 | **AD risk score (PingCastle)** | **55 → 10** (0 is best), privileged-group score 50 → 0 |
 | **Telemetry problems found and fixed** | Audit policy mostly off, no object-creation events (missing SACL), DC clock ~7 h off, privilege auditing flooding ~30% of DC events |
@@ -54,8 +54,8 @@ Full catalogue, test tables and tuning notes: **[docs/detections.md](docs/detect
 | DC and logging tampering | 100510–100516 | Audit policy changed on a DC, Security or other logs cleared, services or scheduled tasks created on a DC | T1562.002, T1070.001, T1543.003, T1053.005 | 8/8 |
 | Privileged account lifecycle | 100520–100525 | Accounts created in the Admins OU, admin accounts created, enabled or password-reset, built-in Administrator enabled or reset | T1136.002, T1098 | 9/9 |
 | False-positive tuning | 100530–100535 | Re-ranks proven-benign Windows behaviour (per-user services, Defender updates, servicing tasks, LAPS rotation, PowerShell test files) **without silencing anything** | — | 11/11 |
-| Credential access | 100600–100641 | **Password spraying** (many accounts, one source; Kerberos and NTLM), **Kerberoasting** (RC4 tickets, bursts of user-SPN tickets), **AS-REP roasting**, **DCSync** (replication rights used by a non-DC account), **honeytoken** ticket or sign-in | T1110.003, T1558.003, T1558.004, T1003.006, T1078.002 | 16/16 |
-| Lateral movement | 100650–100651 | **Remote service creation** (`sc.exe \\host create`, PsExec-style), **pass-the-hash logon pattern** (NewCredentials logon through seclogo) | T1021.002, T1569.002, T1550.002 | 4/4 |
+| Credential access | 100600–100641 | **Password spraying** (many accounts, one source; Kerberos and NTLM), **Kerberoasting** (RC4 tickets, bursts of user-SPN tickets), **AS-REP roasting**, **DCSync** (replication rights used by a non-DC account), **honeytoken** ticket or sign-in | T1110.003, T1558.003, T1558.004, T1003.006, T1078.002 | 23/23 |
+| Lateral movement | 100650–100651 | **Remote service creation** (`sc.exe \\host create`; not PsExec, which never starts `sc.exe`), **pass-the-hash logon pattern** (NewCredentials logon through seclogo) | T1021.002, T1569.002, T1550.002 | 4/4 |
 
 An ATT&CK Navigator layer of the covered techniques is in [`docs/attack-layer.json`](docs/attack-layer.json).
 
@@ -129,7 +129,7 @@ Remaining findings are accepted and documented: single DC (host RAM), Windows 10
 7. **Folders you create are part of your attack surface.** Lab script folders under `C:\` inherited user-writable permissions (CWE-732) and were locked to Administrators/SYSTEM.
 8. **Read the platform's behaviour, not just the docs.** Windows LAPS refuses manual resets of the account it manages (`STATUS_POLICY_CONTROLLED_ACCOUNT`), and the Windows Update API refuses remote sessions.
 9. **Hardening changes what an attack looks like.** The lab's service accounts became AES-only, so a Kerberoasting rule that only looks for RC4 tickets would miss an attacker there. A second rule detects the *pattern* instead (many user-SPN tickets from one source), and the RC4 case is tested with a temporary legacy-style account.
-10. **Know how the engine counts.** Wazuh fires a frequency rule on the (frequency + 1)th match. The first Kerberoasting burst test failed until the threshold was corrected; without a live test the rule would have looked fine and never fired.
+10. **Know how the engine counts.** A Wazuh frequency rule fires on the Nth match, the current event included, and `different_field` compares earlier events only with the current one. An earlier version of this lab got both wrong: one user failing four times plus a second user once was reported as password spraying. The passing tests had not covered the exact limit. The rules now group repeats separately, and the tests check the event just below each limit and the one on it.
 
 
 ---

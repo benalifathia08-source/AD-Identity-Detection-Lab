@@ -73,7 +73,7 @@ A full review of the lab and repo found issues that PingCastle does not check:
 ## Decisions
 
 - **Built-in Administrator stays out of Protected Users.** It is the break-glass account and the lab automation account; Protected Users would block NTLM fallback and cached logons for it. PingCastle no longer flags P-ProtectedUsers with only `adm.amira` added.
-- **Domain lockout policy left unchanged** for now (threshold 0). Enabling it is planned together with the credential-attack detections, so its effect can be measured.
+- **Domain lockout policy left unchanged** (threshold 0). This is still an open weakness: nothing in the domain stops password guessing, it is only detected (100602, 100603). A threshold should be set in a real domain; here it would lock the test accounts.
 
 ## Detected during hardening
 

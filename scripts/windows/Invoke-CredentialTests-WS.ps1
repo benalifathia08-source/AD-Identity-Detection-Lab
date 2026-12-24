@@ -4,10 +4,10 @@
 #   - every "password" is 32 random characters generated here, never displayed and valid for nothing,
 #     so all authentication attempts fail by design
 #   - the AS-REP and service-ticket replies are discarded, never written to disk
-#   - lockout is not a risk: the domain has no lockout threshold, and each account gets 1-4 attempts
+#   - lockout is not a risk: the domain has no lockout threshold, and each account gets 1-10 attempts
 # Steps that need a domain identity (service tickets, remote service creation) run as SYSTEM through a
 # one-shot scheduled task, i.e. as the computer account WS01$, the way malware running as SYSTEM would.
-# Needs the temporary account svc_rc4test created by Invoke-CredentialTests-DC.ps1 (setup step).
+# Needs the temporary accounts svc_rc4test and svc_aestest created by Invoke-CredentialTests-DC.ps1 (setup step).
 
 $ErrorActionPreference = 'Stop'
 function Step($msg) { '{0} {1}' -f (Get-Date -Format HH:mm:ss), $msg }
@@ -73,14 +73,16 @@ function Send-AsReqNoPreAuth([string]$User) {
     } finally { $tcp.Close() }   # reply discarded
 }
 
-# --- 1. Password spraying over Kerberos: 1 junk attempt on each of 8 accounts -> 8 x 4771 -> 100602
+# --- 1. Password spraying over Kerberos: 1 junk attempt on each of 8 accounts -> 8 x 4771 within a second. The 5th account must
+#        not raise 100602, the 6th to 8th must (Wazuh handles simultaneous events in parallel, so not always the 6th)
 $spray = 'amira.bensalah', 'youssef.trabelsi', 'ines.gharbi', 'mehdi.jaziri', 'salma.khelifi', 'karim.mansour', 'nour.haddad', 'rania.bouzid'
 foreach ($u in $spray) { $r = Test-Bind $u 'Kerberos'; Step "Kerberos spray: $u ($r)" }
 Start-Sleep 2
 
-# --- 2. Password spraying over NTLM: 8 other accounts -> 8 x 4776 -> 100604
+# --- 2. Password spraying over NTLM: 8 other accounts -> 8 x 4776, half a second apart, so that
+#        the exact limit can be checked: the 6th account raises 100603, the 5th must not
 $spray2 = 'leila.mejri', 'sami.dridi', 'hela.saidi', 'anis.ferchichi', 'mariem.zouari', 'walid.hamdi', 'ons.ayari', 'bilel.masmoudi'
-foreach ($u in $spray2) { $r = Test-Bind $u 'Ntlm'; Step "NTLM spray: $u ($r)" }
+foreach ($u in $spray2) { $r = Test-Bind $u 'Ntlm'; Step "NTLM spray: $u ($r)"; Start-Sleep -Milliseconds 500 }
 Start-Sleep 2
 
 # --- 3. AS-REP roasting: svc_scanner has pre-auth disabled -> 4768 PreAuthType 0 -> 100620
@@ -128,14 +130,20 @@ function Get-ServiceTicket([string]$Spn) {
 klist purge | Out-Null
 Step "negative: computer service ticket cifs/dc01 as WS01`$: $(Get-ServiceTicket 'cifs/dc01.ftou7.internal')"
 Start-Sleep 2
-# 6. Kerberoasting: tickets for every user-account SPN in a burst -> 4769 x3 -> 100611 (RC4, svc_rc4test), 100612 (burst)
-foreach ($spn in 'HTTP/legacy-app.ftou7.internal', 'MSSQLSvc/sql01.ftou7.internal:1433', 'HTTP/intranet.ftou7.internal') {
+# 6. Kerberoasting: an RC4 ticket (svc_rc4test) -> 100611. Then AES tickets: svc_sql twice (the repeat -> 100613),
+#    svc_web (2nd service, must not alert) and svc_aestest (3rd service -> 100612)
+Step "service ticket HTTP/legacy-app.ftou7.internal : $(Get-ServiceTicket 'HTTP/legacy-app.ftou7.internal')"
+Step "service ticket svc_sql : $(Get-ServiceTicket 'MSSQLSvc/sql01.ftou7.internal:1433')"
+Start-Sleep 1
+klist purge | Out-Null     # without this the second request is answered from the local ticket cache
+foreach ($spn in 'MSSQLSvc/sql01.ftou7.internal:1433', 'HTTP/intranet.ftou7.internal', 'HTTP/aes-app.ftou7.internal') {
     Step "service ticket $spn : $(Get-ServiceTicket $spn)"
+    Start-Sleep 1
 }
 # 7. Honeytoken SPN (svc_reporting) -> 100640
 Step "honeytoken service ticket HTTP/reports-legacy.ftou7.internal : $(Get-ServiceTicket 'HTTP/reports-legacy.ftou7.internal')"
 Start-Sleep 2
-# 8. Remote service creation with sc.exe (PsExec-style lateral movement) against this host's own name,
+# 8. Remote service creation with sc.exe against this host's own name,
 #    so it succeeds without giving WS01$ admin rights anywhere else -> process creation -> 100650
 & sc.exe \\WS01 create LabRemoteSvc binPath= "C:\Windows\System32\cmd.exe /c exit" start= demand | Out-Null
 Step "sc.exe \\WS01 create LabRemoteSvc: exit $LASTEXITCODE"
