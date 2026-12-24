@@ -27,3 +27,10 @@ run,utc,set,simulation,technique,expected_rule,result,platform_latency_ms,note
 4,2026-12-23T23:32:49Z,evasion,S5,T1105,EDR-005,detected,821,
 4,2026-12-23T23:32:56Z,benign,S1-S6,,none,0 alerts,,checked 5 min later; S1 twin repeated at 23:33:49 after a quoting error in the script
 4,2026-12-23T23:33:46Z,evasion,S1,T1059.001,EDR-001,detected,779,encoded command in quotes; the first version was only checked offline (no match)
+5,2026-12-24T01:52:56Z,attack,S1,T1059.001,EDR-001,detected,,regression run after the EDR-005 and EDR-006 changes; latency not recorded
+5,2026-12-24T01:53:00Z,attack,S2,T1547.001,EDR-002,detected,,
+5,2026-12-24T01:53:03Z,attack,S3,T1053.005,EDR-003,detected,,
+5,2026-12-24T01:53:06Z,attack,S4,T1036.005,EDR-004,detected,,
+5,2026-12-24T01:53:09Z,attack,S5,T1105,EDR-005,detected,,
+5,2026-12-24T01:53:18Z,attack,S6,T1087,EDR-006,detected,,
+5,2026-12-24T01:53:56Z,benign,S1-S6,,none,0 alerts,,plus bitsadmin /list and cmdkey /list

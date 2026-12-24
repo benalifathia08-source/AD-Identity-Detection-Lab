@@ -9,7 +9,7 @@ Everything is scripted, version-controlled and free to run (open-source tools, e
 | **Custom Wazuh rules** | 37 (31 detections + 6 false-positive tuning rules), mapped to MITRE ATT&CK |
 | **Live detection tests** | 58, each a real action in the lab, including negative tests, all passing. Two rules on the built-in Administrator are not live-tested, on purpose ([why](docs/detections.md)) |
 | **Attacks reproduced live** | Password spraying (Kerberos, NTLM), Kerberoasting, AS-REP roasting, DCSync, honeytoken use, pass-the-hash logon pattern, remote service creation |
-| **Endpoint detection and response** | LimaCharlie on the workstation: 6 rules, 6/6 simulated attacks detected, 0 alerts on benign twins, 4 rule gaps found in review and closed, isolation and process kill tested ([edr/](edr/README.md)) |
+| **Endpoint detection and response** | LimaCharlie on the workstation: 6 rules, 6/6 simulated attacks detected, 0 alerts on benign twins, tested against 17 independent Atomic Red Team tests (EDR rules 8, with Wazuh and Defender 13), isolation and process kill tested ([edr/](edr/README.md)) |
 | **AD risk score (PingCastle)** | **55 → 10** (0 is best), privileged-group score 50 → 0 |
 | **Telemetry problems found and fixed** | Audit policy mostly off, no object-creation events (missing SACL), DC clock ~7 h off, privilege auditing flooding ~30% of DC events |
 
@@ -89,7 +89,7 @@ More screenshots: [agents](docs/screenshots/01-agents.png) · [level-14 alert, c
 
 ## Endpoint detection and response
 
-The workstation also runs an EDR sensor (LimaCharlie, free tier). Six rules cover encoded PowerShell, persistence, masquerading, tool downloads and discovery, each with an attack simulation and a benign twin. Reviewing the rules as an attacker would exposed four gaps, now closed and kept as tests.
+The workstation also runs an EDR sensor (LimaCharlie, free tier). Six rules cover encoded PowerShell, persistence, masquerading, tool downloads and discovery, each with an attack simulation and a benign twin. Reviewing the rules as an attacker would exposed four gaps, now closed and kept as tests. Then came an exam I did not write: 17 Atomic Red Team tests, chosen before the first run. The EDR rules caught 8, and 13 raised an alert in at least one of the three tools (EDR, Wazuh, Defender). The page explains each miss.
 
 I also tested the response side. Isolation cut the machine off from the domain controller and the internet while the console kept control. Killing a parent process left its children running, and the command that kills a whole tree can reach further than expected.
 
@@ -176,7 +176,7 @@ docs/             detection catalogue, hardening write-up, AD inventory, ATT&CK 
 
 ## Credits
 
-[Wazuh](https://wazuh.com) · [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) (Microsoft Sysinternals) · [sysmon-modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong (source of `configs/sysmon/sysmonconfig.xml`, MIT) · [PingCastle](https://www.pingcastle.com) (Netwrix) for the AD assessment · [LimaCharlie](https://limacharlie.io) (EDR, free tier) · [MITRE ATT&CK®](https://attack.mitre.org). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). My own rules, scripts and documentation are under the [MIT License](LICENSE).
+[Wazuh](https://wazuh.com) · [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) (Microsoft Sysinternals) · [sysmon-modular](https://github.com/olafhartong/sysmon-modular) by Olaf Hartong (source of `configs/sysmon/sysmonconfig.xml`, MIT) · [PingCastle](https://www.pingcastle.com) (Netwrix) for the AD assessment · [LimaCharlie](https://limacharlie.io) (EDR, free tier) · [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) by Red Canary (17 tests, MIT) · [MITRE ATT&CK®](https://attack.mitre.org). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). My own rules, scripts and documentation are under the [MIT License](LICENSE).
 
 ---
 **Author:** Fathia Ben Ali · [LinkedIn](https://www.linkedin.com/in/fathia-ben-ali) · [All projects](https://github.com/benalifathia08-source)

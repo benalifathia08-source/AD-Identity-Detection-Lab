@@ -5,8 +5,9 @@ An EDR sensor on the lab workstation, six detection rules tested with harmless a
 | | |
 |---|---|
 | **Tool** | LimaCharlie, a commercial cloud EDR, on its free tier (sensor 5.6.1), Europe region, one sensor on WS01 |
-| **Rules** | 6, as code in [`rules/limacharlie-rules.yaml`](rules/limacharlie-rules.yaml), 23 unit tests passing |
+| **Rules** | 6, as code in [`rules/limacharlie-rules.yaml`](rules/limacharlie-rules.yaml), 25 unit tests passing |
 | **Live tests** | **6/6 attacks detected**, one alert each; **0 alerts on 6 benign twins**; 4/4 evasion variants detected after a rule review |
+| **Independent tests** | Atomic Red Team, 17 tests chosen before the first run. EDR rules alone: **8 of 17**. With Wazuh and Defender: **13 of 17** |
 | **Response** | Isolation blocked the domain controller and the internet for 79 s while the console kept working; process tree killed remotely, one process at a time and with one command |
 | **Investigations** | [Script to persistence](investigations/01-script-to-persistence.md) · [Download and discovery](investigations/02-download-and-discovery.md) |
 
@@ -58,9 +59,37 @@ The EDR-004 gap came from one optional group in a regular expression. All six at
 
 *`deny_tree` sends no reply, so the console keeps waiting. The result was checked on WS01.*
 
+## Independent tests: Atomic Red Team
+
+Everything above was written by the same person. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) is a public library of attack tests that I had no part in, so it is a fairer exam. This time the Wazuh server was running, so the table compares real alerts from all three tools.
+
+**Method.** I chose 17 tests and fixed the list before running any of them. The rule: Windows tests for the techniques these rules cover, up to two per rule in the first set, with no extra tools, no attack scripts from the internet, and nothing that cannot be undone. Twelve went into set A. Five were held back as set B, to be run only after any rule change. Microsoft Defender stayed on. A Wazuh alert counts from level 7, because lower levels fire on almost every command. Some of those alerts are Defender's own event, forwarded by Wazuh: three of the eight in the first run, two in the second.
+
+| Alerts raised | EDR rules | Wazuh (level 7+) | Defender | At least one |
+|---|---|---|---|---|
+| Set A, first run (12) | 4 | 8 | 4 blocked | 9 |
+| Set A, after two rule changes (12) | 6 | 8 | 4 (3 blocked, 1 seen after it ran) | 11 |
+| **Set B, held back (5)** | **2** | **0** | **0** | **2** |
+
+Test by test: [`results/atomic-tests.csv`](results/atomic-tests.csv). Commands, with the source commit: [`atomic/atomic-tests.json`](atomic/atomic-tests.json).
+
+![The 18 EDR detections of the test session](screenshots/07-atomic-detections.png)
+
+**What I changed after set A.** Any `bitsadmin` download from the web now alerts, whatever the file type, and `cmdkey` counts as a discovery command. Both are general changes. My own six attacks were still detected, and the benign twins stayed silent.
+
+**What I did not change, and why.** Six tests were still missed or not reached by the EDR rules in set A:
+
+- Three were blocked by Defender before they ran, so the EDR rules had nothing to see. EDR-001 would have missed both PowerShell tests anyway: it only looks at PowerShell started by a script host or Office. Wazuh and Defender both alerted on them.
+- Two create scheduled tasks. One uses PowerShell instead of `schtasks.exe`, the other hides its command in the registry. Wazuh records every new task on the workstation at level 4, and my level 12 rule covers domain controllers only. On workstations, installers create tasks all the time.
+- One renames `wmic.exe` to a name that is not a Windows process, which is outside EDR-004. Wazuh raised a level 15 alert when the file was dropped.
+
+**What set B shows.** Two of five is the most honest number on this page. The rules catch what they were designed for, a changed Run key and a burst of `net` commands. They miss a one-off task that starts `cmd.exe`, a download made by PowerShell itself, and discovery with tools outside the list (`netsh`, `nbtstat`). The set was fixed in advance, but I had read it when I changed the rules, so it is held back rather than truly unseen. I did not tune the rules after this run: a test that has been used for tuning no longer measures anything.
+
+**Limits of this test.** The tests ran over SSH, so three of them only partly worked (`bitsadmin`, `net view` and the domain group queries), although the commands themselves started. Defender is not fully predictable: it blocked one task test in the first run, and reported the same test only after it had run in the second.
+
 ## What each source saw
 
-Defender, Sysmon (which Wazuh collects in this lab) and the EDR all run on WS01. For the same attack run:
+Which raw events each tool recorded during one run of my own attacks:
 
 | Step | EDR | Sysmon | Defender |
 |---|---|---|---|
@@ -69,7 +98,7 @@ Defender, Sysmon (which Wazuh collects in this lab) and the EDR all run on WS01.
 | `certutil` download | Nothing | Nothing | **Blocked** (event 1117) |
 | `nltest` | Process and network connection | Network connection only | Not blocked |
 
-No source had everything. This compares the events recorded on WS01, not Wazuh alerts: the Wazuh server was off during these tests, because the host does not have enough memory for all the machines at once.
+No source had everything. The Atomic Red Team results say the same about alerts: Wazuh and the EDR rules each found tests that the other missed.
 
 ## Decisions, and why
 
@@ -84,13 +113,13 @@ No source had everything. This compares the events recorded on WS01, not Wazuh a
 
 ## Limits
 
-- One workstation, simulated behaviour, and a few test runs on one day. This shows that the rules work here, not their false-positive rate in a company.
+- One workstation, simulated behaviour, and a few test runs over two days. This shows that the rules work here, not their false-positive rate in a company.
 - **EDR-002 would be noisy in a company.** Normal programs that install in AppData and start at sign-in, such as OneDrive or Discord, match it. It needs a baseline and exceptions first. It also alerts on administrators who set Run keys with a script, and misses a malicious program that runs from Program Files.
-- EDR-003 only sees tasks created with `schtasks.exe`, not through PowerShell or the Windows API. A task imported from an XML file is seen only if the file's path is suspicious.
-- EDR-004 knows a fixed list of Windows process names and expects Windows on `C:`. EDR-005 covers three tools, and a renamed copy of one of them would pass.
+- EDR-003 only sees tasks created with `schtasks.exe`, not through PowerShell or the Windows API, and only if they point to a user-writable folder. A task imported from an XML file is seen only if the file's path is suspicious.
+- EDR-004 knows a fixed list of Windows process names and expects Windows on `C:`. EDR-005 covers three tools, not PowerShell, and a renamed copy of one of them would pass.
 - EDR-006 has no unit test, only live tests.
-- I wrote the attacks myself. An independent set, such as Atomic Red Team, would be a stronger test and is the next step.
-- Detections took roughly two minutes to appear on the console page and in search, although the platform reports about 0.1 to 1.2 s of event latency.
+- The benign side is thin: my own twins and normal lab activity. A company would need weeks of baseline.
+- Detections usually took about two minutes to appear on the *Detections* page. During one session it lagged by more than eight minutes and dropped entries it had already shown, while the *Query Console* had them all. An empty page is not proof that nothing fired. The platform itself reports about 0.1 to 1.2 s of event latency.
 
 ## Reproduce it
 
@@ -100,6 +129,7 @@ No source had everything. This compares the events recorded on WS01, not Wazuh a
    `\\REGISTRY\\USER\\S-*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run*` and `\\REGISTRY\\MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run*`
 4. Under *Infrastructure > Apply New Config*, apply [`rules/limacharlie-rules.yaml`](rules/limacharlie-rules.yaml).
 5. On WS01, in an elevated PowerShell, run `Invoke-EdrSimulations.ps1 -Set Attack`, then `-Set Evasion`, `-Clean`, `-Set Benign` and `-Clean` again.
-6. Response: `Measure-Isolation.ps1 -Start` before isolating, and `Start-KillTestTree.ps1` for the kill test. The atom for `deny_tree` is in the process event on the sensor's *Timeline* page.
+6. For the independent tests, also copy `atomic/atomic-tests.json` to the VM, then run `Invoke-AtomicTests.ps1 -Set A` and `-Set B`.
+7. Response: `Measure-Isolation.ps1 -Start` before isolating, and `Start-KillTestTree.ps1` for the kill test. The atom for `deny_tree` is in the process event on the sensor's *Timeline* page.
 
-All four scripts refuse to run on any computer other than WS01, and the simulations contain no malicious code: the "payload" writes one line to a text file.
+All five scripts refuse to run on any computer other than WS01. My simulations contain no malicious code: the "payload" writes one line to a text file. The Atomic Red Team tests are harmless too, but Defender treats some of them as malware, so run them only on a lab machine with a snapshot.

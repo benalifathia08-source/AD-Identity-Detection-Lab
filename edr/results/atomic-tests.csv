@@ -1,0 +1,30 @@
+run,rules,utc,set,technique,test,guid,name,edr_rule_tested,edr,wazuh_max_level,wazuh_rule,defender,note
+1,before,2026-12-24T01:44:04Z,A,T1059.001,10,fa050f5e-bc75-4230-af73-b6fd7852cd73,PowerShell Fileless Script Execution,EDR-001,did not run,12,62123 (Defender event),blocked,
+1,before,2026-12-24T01:44:14Z,A,T1059.001,17,a538de64-1c74-46ed-aa60-b995ed302598,PowerShell Command Execution,EDR-001,did not run,12,92057 and 62123,blocked,
+1,before,2026-12-24T01:44:25Z,A,T1547.001,1,e55be3fd-3521-4610-9d1a-e210e42dcf05,Reg Key Run,EDR-002,detected,10,92041,,
+1,before,2026-12-24T01:44:35Z,A,T1547.001,9,9dc7767b-30c1-4cc4-b999-50cab5e27891,SystemBC Malware-as-a-Service Registry,EDR-002,detected,4,generic,,
+1,before,2026-12-24T01:44:47Z,A,T1053.005,4,af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd,Powershell Cmdlet Scheduled Task,EDR-003,missed,4,60228,,
+1,before,2026-12-24T01:45:00Z,A,T1053.005,7,e895677d-4f06-49ab-91b6-ae3742d0a2ba,Scheduled Task Executing Base64 Encoded Commands From Registry,EDR-003,did not run,12,62123 (Defender event),blocked,
+1,before,2026-12-24T01:45:10Z,A,T1036.005,2,35eb8d16-9820-4423-a2a1-90c4f5edd9ca,Masquerade as a built-in system executable,EDR-004,detected,12,61618,,
+1,before,2026-12-24T01:45:25Z,A,T1036.005,4,9ce7d442-9b1e-43a3-87ea-55038ce79aa2,WMIC masquerade as ncv.exe in temp directory,EDR-004,missed,15,92213,,EDR-004 only covers names of Windows processes; ncv.exe is not one
+1,before,2026-12-24T01:45:37Z,A,T1105,7,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0,certutil download (urlcache),EDR-005,did not run,12,62123 (Defender event),blocked,
+1,before,2026-12-24T01:45:47Z,A,T1105,9,a1921cd3-9a2d-47d5-a891-f1d0f2a7a31b,Windows - BITSAdmin BITS Download,EDR-005,missed,4,generic,,bitsadmin started but the transfer failed: BITS needs an interactive sign-in and the test ran over SSH
+1,before,2026-12-24T01:45:57Z,A,T1016,4,dafaf052-5508-402d-bf77-51e0700c02e2,System Network Configuration Discovery (TrickBot Style),EDR-006,detected,7,92080,,net view failed over SSH; the other commands ran
+1,before,2026-12-24T01:46:17Z,A,T1087.001,8,80887bec-5a9b-4efc-a81d-f83eb2eb32ab,Enumerate all accounts on Windows (Local),EDR-006,missed,4,generic; 92031 at level 3,,
+2,after,2026-12-24T01:49:08Z,A,T1059.001,10,fa050f5e-bc75-4230-af73-b6fd7852cd73,PowerShell Fileless Script Execution,EDR-001,did not run,12,62123 (Defender event),blocked,
+2,after,2026-12-24T01:49:18Z,A,T1059.001,17,a538de64-1c74-46ed-aa60-b995ed302598,PowerShell Command Execution,EDR-001,did not run,12,92057 and 62123,blocked,
+2,after,2026-12-24T01:49:31Z,A,T1547.001,1,e55be3fd-3521-4610-9d1a-e210e42dcf05,Reg Key Run,EDR-002,detected,10,92041,,
+2,after,2026-12-24T01:49:41Z,A,T1547.001,9,9dc7767b-30c1-4cc4-b999-50cab5e27891,SystemBC Malware-as-a-Service Registry,EDR-002,detected,4,generic,,
+2,after,2026-12-24T01:49:52Z,A,T1053.005,4,af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd,Powershell Cmdlet Scheduled Task,EDR-003,missed,4,60228,,
+2,after,2026-12-24T01:50:04Z,A,T1053.005,7,e895677d-4f06-49ab-91b6-ae3742d0a2ba,Scheduled Task Executing Base64 Encoded Commands From Registry,EDR-003,missed,10,92041,detected after it ran,
+2,after,2026-12-24T01:50:20Z,A,T1036.005,2,35eb8d16-9820-4423-a2a1-90c4f5edd9ca,Masquerade as a built-in system executable,EDR-004,detected,12,61618,,
+2,after,2026-12-24T01:50:33Z,A,T1036.005,4,9ce7d442-9b1e-43a3-87ea-55038ce79aa2,WMIC masquerade as ncv.exe in temp directory,EDR-004,missed,15,92213,,EDR-004 only covers names of Windows processes; ncv.exe is not one
+2,after,2026-12-24T01:50:44Z,A,T1105,7,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0,certutil download (urlcache),EDR-005,did not run,12,62123 (Defender event),blocked,
+2,after,2026-12-24T01:50:54Z,A,T1105,9,a1921cd3-9a2d-47d5-a891-f1d0f2a7a31b,Windows - BITSAdmin BITS Download,EDR-005,detected,4,generic,,bitsadmin started but the transfer failed: BITS needs an interactive sign-in and the test ran over SSH
+2,after,2026-12-24T01:51:09Z,A,T1016,4,dafaf052-5508-402d-bf77-51e0700c02e2,System Network Configuration Discovery (TrickBot Style),EDR-006,detected,7,92080,,net view failed over SSH; the other commands ran
+2,after,2026-12-24T01:51:29Z,A,T1087.001,8,80887bec-5a9b-4efc-a81d-f83eb2eb32ab,Enumerate all accounts on Windows (Local),EDR-006,detected,4,generic; 92031 at level 3,,
+2,after,2026-12-24T01:51:40Z,B,T1547.001,3,eb44f842-0457-4ddc-9b92-c4caa144ac42,PowerShell Registry RunOnce,EDR-002,detected,4,91837,,
+2,after,2026-12-24T01:52:02Z,B,T1053.005,2,42f53695-ad4a-4546-abb6-7d837f644a71,Scheduled task Local,EDR-003,missed,4,60228,,
+2,after,2026-12-24T01:52:13Z,B,T1105,10,42dc4460-9aa6-45d3-b1a6-3955d34e1fe8,Windows - PowerShell Download,EDR-005,missed,4,generic,,
+2,after,2026-12-24T01:52:34Z,B,T1016,1,970ab6a1-0157-4f3f-9a73-ec4166754b23,System Network Configuration Discovery on Windows,EDR-006,missed,4,generic; 92031 at level 3,,
+2,after,2026-12-24T01:52:45Z,B,T1069.002,1,dd66d77d-8998-48c0-8024-df263dc2ce5d,Basic Permission Groups Discovery Windows (Domain),EDR-006,detected,4,generic; 92031 at level 3,,domain queries refused (error 5) over SSH; the commands still started
