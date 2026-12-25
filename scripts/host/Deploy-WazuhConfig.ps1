@@ -4,7 +4,7 @@
 #   rules/*.xml                              ->  /var/ossec/etc/rules/
 # Validates every agent.conf with verify-agent-conf before installing anything, creates missing agent
 # groups, validates rules with wazuh-analysisd -t and only then restarts the manager. If rule validation
-# fails, the previous rule files are restored.
+# fails or prints a warning about a rule, the previous rule files are restored.
 
 param(
     [string] $Server  = '192.168.145.128',
@@ -67,13 +67,17 @@ for f in $STAGE/rules/*.xml; do
   echo "rules: $(basename "$f") deployed"
 done
 
-if $OSSEC/bin/wazuh-analysisd -t > "$TESTLOG" 2>&1; then
+# Wazuh only warns about a broken rule, skips it and reports success, so read the warnings too
+if $OSSEC/bin/wazuh-analysisd -t > "$TESTLOG" 2>&1 && ! grep -qE "ERROR|CRITICAL|Invalid|ignored" "$TESTLOG"; then
   echo "rules validation: OK"
   systemctl restart wazuh-manager
   echo "manager restarted: $(systemctl is-active wazuh-manager)"
 else
   echo "rules validation: FAILED - restoring previous rules"
   tail -20 "$TESTLOG"
+  for f in $STAGE/rules/*.xml; do
+    [ -f "$BACKUP/$(basename "$f")" ] || rm -f "$OSSEC/etc/rules/$(basename "$f")"
+  done
   cp -a "$BACKUP/." $OSSEC/etc/rules/
   rm -f "$TESTLOG"
   exit 1
